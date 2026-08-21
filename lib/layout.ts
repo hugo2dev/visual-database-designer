@@ -1,0 +1,2 @@
+export const TABLE_NODE_WIDTH = 240;
+export const MAX_RELATIONSHIP_WAYPOINTS = 12;
