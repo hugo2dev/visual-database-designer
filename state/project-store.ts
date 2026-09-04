@@ -32,14 +32,22 @@ export interface EditorStore {
   selectedTableId: string | null;
   selectedColumnId: string | null;
   selectedRelationshipId: string | null;
+  selectedGroupId: string | null;
   focusColumnId: string | null;
+  columnClipboardCount: number;
   dispatch: (command: ProjectCommand, options?: DispatchOptions) => void;
   addColumn: (tableId: string) => void;
   undo: () => void;
   redo: () => void;
   selectTable: (tableId: string | null) => void;
-  selectColumn: (tableId: string, columnId: string | null) => void;
+  selectColumn: (
+    tableId: string,
+    columnId: string | null,
+    options?: { focus?: boolean },
+  ) => void;
   selectRelationship: (relationshipId: string | null) => void;
+  selectGroup: (groupId: string | null) => void;
+  markColumnClipboard: (count: number) => void;
   clearColumnFocus: () => void;
   resetProject: (project?: DatabaseProject) => void;
   captureHistorySnapshot: () => void;
@@ -56,7 +64,9 @@ export function createInitialEditorState(): Pick<
   | "selectedTableId"
   | "selectedColumnId"
   | "selectedRelationshipId"
+  | "selectedGroupId"
   | "focusColumnId"
+  | "columnClipboardCount"
 > {
   const history = createHistory();
   return {
@@ -66,7 +76,9 @@ export function createInitialEditorState(): Pick<
     selectedTableId: null,
     selectedColumnId: null,
     selectedRelationshipId: null,
+    selectedGroupId: null,
     focusColumnId: null,
+    columnClipboardCount: 0,
   };
 }
 
@@ -106,6 +118,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       selectedTableId: tableId,
       selectedColumnId: created?.id ?? null,
       selectedRelationshipId: null,
+      selectedGroupId: null,
       focusColumnId: created?.id ?? null,
     });
   },
@@ -144,14 +157,17 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
           ? state.selectedColumnId
           : null,
       selectedRelationshipId: null,
+      selectedGroupId: null,
     }));
   },
 
-  selectColumn: (tableId, columnId) => {
+  selectColumn: (tableId, columnId, options) => {
     set({
       selectedTableId: tableId,
       selectedColumnId: columnId,
       selectedRelationshipId: null,
+      selectedGroupId: null,
+      ...(options?.focus && columnId ? { focusColumnId: columnId } : {}),
     });
   },
 
@@ -160,12 +176,27 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       selectedTableId: null,
       selectedColumnId: null,
       selectedRelationshipId: relationshipId,
+      selectedGroupId: null,
+      focusColumnId: null,
+    });
+  },
+
+  selectGroup: (groupId) => {
+    set({
+      selectedTableId: null,
+      selectedColumnId: null,
+      selectedRelationshipId: null,
+      selectedGroupId: groupId,
       focusColumnId: null,
     });
   },
 
   clearColumnFocus: () => {
     set({ focusColumnId: null });
+  },
+
+  markColumnClipboard: (count) => {
+    set({ columnClipboardCount: count });
   },
 
   resetProject: (project) => {
@@ -196,7 +227,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       selectedTableId: null,
       selectedColumnId: null,
       selectedRelationshipId: null,
+      selectedGroupId: null,
       focusColumnId: null,
+      columnClipboardCount: 0,
     });
     return true;
   },

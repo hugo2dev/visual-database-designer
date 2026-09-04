@@ -90,6 +90,17 @@ describe("project schema", () => {
       VALIDATION_MESSAGES.missingRelationshipTable,
     );
   });
+
+  it("defaults missing groups to an empty list", () => {
+    const project = createEmptyProject("Tienda");
+    const { groups: _groups, ...withoutGroups } = project;
+    const result = databaseProjectSchema.safeParse(withoutGroups);
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.groups).toEqual([]);
+  });
 });
 
 describe("column schema", () => {

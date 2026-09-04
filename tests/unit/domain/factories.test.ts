@@ -26,6 +26,7 @@ describe("createEmptyProject", () => {
     expect(project.name).toBe("Acme");
     expect(project.tables).toEqual([]);
     expect(project.relationships).toEqual([]);
+    expect(project.groups).toEqual([]);
     expect(databaseProjectSchema.safeParse(project).success).toBe(true);
   });
 });

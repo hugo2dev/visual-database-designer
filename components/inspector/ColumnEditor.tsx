@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
@@ -89,24 +90,30 @@ export function ColumnEditor({ tableId, column }: ColumnEditorProps) {
   const dispatch = useEditorStore((state) => state.dispatch);
   const form = useForm<ColumnInspectorInput, unknown, ColumnInspectorOutput>({
     resolver: zodResolver(columnInspectorSchema),
-    values: toInputValues(column),
+    defaultValues: toInputValues(column),
     mode: "onBlur",
   });
+  const columnRef = useRef(column);
+  const formRef = useRef(form);
+  columnRef.current = column;
+  formRef.current = form;
   const dataType = useWatch({ control: form.control, name: "dataType" });
   const primaryKey = useWatch({ control: form.control, name: "primaryKey" });
   const meta = getDataTypeMeta(dataType ?? column.dataType);
 
   function save(values: ColumnInspectorOutput) {
+    const current = columnRef.current;
     const patch = toPatch(values);
-    if (JSON.stringify(patch) === snapshot(column)) {
+    if (JSON.stringify(patch) === snapshot(current)) {
       return;
     }
 
     try {
       dispatch({
         type: "UpdateColumn",
-        payload: { tableId, columnId: column.id, patch },
+        payload: { tableId, columnId: current.id, patch },
       });
+      form.reset(toInputValues({ ...current, ...patch }));
     } catch (error) {
       if (error instanceof CommandError) {
         form.setError("name", { type: "manual", message: error.message });
@@ -115,6 +122,30 @@ export function ColumnEditor({ tableId, column }: ColumnEditorProps) {
       throw error;
     }
   }
+
+  useEffect(() => {
+    if (form.formState.isDirty) {
+      return;
+    }
+    form.reset(toInputValues(column));
+  }, [column, form]);
+
+  useEffect(() => {
+    return () => {
+      const parsed = columnInspectorSchema.safeParse(formRef.current.getValues());
+      if (!parsed.success) {
+        return;
+      }
+      try {
+        save(parsed.data);
+      } catch (error) {
+        if (error instanceof CommandError) {
+          return;
+        }
+        console.error(error);
+      }
+    };
+  }, [column.id, tableId]);
 
   return (
     <form

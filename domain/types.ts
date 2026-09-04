@@ -79,6 +79,16 @@ export interface DatabaseRelationship {
   waypoints?: CanvasPosition[];
 }
 
+export interface TableGroup {
+  id: string;
+  name: string;
+  color?: string;
+  position: CanvasPosition;
+  width: number;
+  height: number;
+  tableIds: string[];
+}
+
 export interface DatabaseProject {
   id: string;
   name: string;
@@ -86,6 +96,7 @@ export interface DatabaseProject {
   version: typeof PROJECT_DOCUMENT_VERSION;
   tables: DatabaseTable[];
   relationships: DatabaseRelationship[];
+  groups: TableGroup[];
   createdAt: string;
   updatedAt: string;
 }

@@ -32,5 +32,8 @@ export const databaseTableSchema = z.object({
   columns: z.array(databaseColumnSchema),
   indexes: z.array(databaseIndexSchema),
   constraints: z.array(databaseConstraintSchema),
-  color: z.string().optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
 });

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
+import { LayersPanel } from "@/components/editor/LayersPanel";
 import { KeyboardShortcuts } from "@/components/editor/KeyboardShortcuts";
 import { StatusBar } from "@/components/editor/StatusBar";
 import { TableInspector } from "@/components/inspector/TableInspector";
@@ -26,6 +27,7 @@ export function EditorShell() {
       <KeyboardShortcuts />
       <EditorToolbar />
       <main className="relative flex min-h-0 flex-1">
+        <LayersPanel />
         <div className="relative min-h-0 min-w-0 flex-1">
           <EditorCanvas />
         </div>

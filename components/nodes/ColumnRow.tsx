@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type DragEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
 } from "react";
 import { Handle, Position } from "@xyflow/react";
@@ -15,6 +18,10 @@ import {
   cycleNeutralDataType,
   isNeutralDataType,
 } from "@/domain/catalog/data-types";
+import {
+  COLUMN_DRAG_MIME,
+  serializeCopiedColumns,
+} from "@/lib/column-clipboard";
 import {
   columnSourceHandleId,
   columnTargetHandleId,
@@ -63,27 +70,19 @@ function ColumnSideHandles({
   return (
     <div className="relative size-2.5 shrink-0">
       <Handle
-        type={side === "left" ? "target" : "source"}
+        type="source"
         position={position}
-        id={
-          side === "left"
-            ? columnTargetHandleId(columnId, "left")
-            : columnSourceHandleId(columnId, "right")
-        }
-        data-handle-kind={side === "left" ? "target" : "source"}
+        id={columnSourceHandleId(columnId, side)}
+        data-handle-kind="source"
         data-handle-side={side}
         data-handle-table={tableName}
         data-handle-column={columnName}
         className={cn(HANDLE_CLASS, "!static")}
       />
       <AnchorHandle
-        type={side === "left" ? "source" : "target"}
+        type="target"
         position={position}
-        id={
-          side === "left"
-            ? columnSourceHandleId(columnId, "left")
-            : columnTargetHandleId(columnId, "right")
-        }
+        id={columnTargetHandleId(columnId, side)}
       />
     </div>
   );
@@ -94,6 +93,8 @@ interface ColumnRowProps {
   tableName: string;
   column: TableNodeColumnData;
   selected: boolean;
+  onContextMenu: (event: MouseEvent<HTMLElement>) => void;
+  onCopyColumn: () => void;
 }
 
 export function ColumnRow({
@@ -101,6 +102,8 @@ export function ColumnRow({
   tableName,
   column,
   selected,
+  onContextMenu,
+  onCopyColumn,
 }: ColumnRowProps) {
   const dispatch = useEditorStore((state) => state.dispatch);
   const addColumn = useEditorStore((state) => state.addColumn);
@@ -109,14 +112,32 @@ export function ColumnRow({
     (state) => state.focusColumnId === column.id,
   );
   const clearColumnFocus = useEditorStore((state) => state.clearColumnFocus);
+  const selectedTableId = useEditorStore((state) => state.selectedTableId);
   const inputRef = useRef<HTMLInputElement>(null);
   const [draftName, setDraftName] = useState(column.name);
   const [nameFromProject, setNameFromProject] = useState(column.name);
+  const draftNameRef = useRef(column.name);
+  const savedNameRef = useRef(column.name);
+  draftNameRef.current = draftName;
+  savedNameRef.current = column.name;
 
   if (nameFromProject !== column.name) {
     setNameFromProject(column.name);
     setDraftName(column.name);
   }
+
+  useEffect(() => {
+    return () => {
+      persistDraftName();
+    };
+  }, [column.id, tableId]);
+
+  useEffect(() => {
+    if (selectedTableId === tableId && selected) {
+      return;
+    }
+    persistDraftName();
+  }, [selected, selectedTableId, tableId, column.id]);
 
   useLayoutEffect(() => {
     if (!shouldFocus) {
@@ -135,6 +156,28 @@ export function ColumnRow({
 
     return () => window.clearTimeout(timeout);
   }, [shouldFocus, clearColumnFocus]);
+
+  function persistDraftName() {
+    const nextName = draftNameRef.current.trim();
+    if (nextName.length === 0 || nextName === savedNameRef.current) {
+      return;
+    }
+    try {
+      useEditorStore.getState().dispatch({
+        type: "UpdateColumn",
+        payload: {
+          tableId,
+          columnId: column.id,
+          patch: { name: nextName },
+        },
+      });
+    } catch (error) {
+      if (error instanceof CommandError) {
+        return;
+      }
+      throw error;
+    }
+  }
 
   function commitName(): boolean {
     const nextName = draftName.trim();
@@ -234,6 +277,15 @@ export function ColumnRow({
     selectColumn(tableId, column.id);
   }
 
+  function handleDragStart(event: DragEvent<HTMLElement>) {
+    event.stopPropagation();
+    selectColumn(tableId, column.id);
+    onCopyColumn();
+    event.dataTransfer.setData(COLUMN_DRAG_MIME, "1");
+    event.dataTransfer.setData("text/plain", serializeCopiedColumns());
+    event.dataTransfer.effectAllowed = "copy";
+  }
+
   return (
     <li className="relative flex items-center">
       <ColumnSideHandles
@@ -243,12 +295,19 @@ export function ColumnRow({
         side="left"
       />
       <div
+        draggable
+        title="Arrastra a otra tabla para copiar"
         className={cn(
-          "nodrag nopan nowheel flex min-w-0 flex-1 items-center gap-1.5 px-1 py-0.5 text-[11px] leading-4",
+          "nodrag nopan nowheel flex min-w-0 flex-1 cursor-grab items-center gap-1.5 px-1 py-0.5 text-[11px] leading-4 active:cursor-grabbing",
           selected ? "bg-primary/10" : "hover:bg-muted/80",
         )}
         onPointerDown={handlePointerDown}
         onKeyDown={handleKeyDown}
+        onContextMenu={(event) => {
+          selectColumn(tableId, column.id);
+          onContextMenu(event);
+        }}
+        onDragStart={handleDragStart}
       >
         <span className="flex size-3.5 shrink-0 items-center justify-center">
           {column.primaryKey ? (
@@ -265,8 +324,13 @@ export function ColumnRow({
           aria-label="Nombre de la columna"
           className="nodrag nopan nowheel h-5 min-w-0 flex-1 bg-transparent px-0.5 font-medium outline-none"
           maxLength={64}
+          draggable={false}
           value={draftName}
-          onChange={(event) => setDraftName(event.target.value)}
+          onChange={(event) => {
+            const value = event.target.value;
+            setDraftName(value);
+            draftNameRef.current = value;
+          }}
           onBlur={() => {
             commitName();
           }}
@@ -276,7 +340,7 @@ export function ColumnRow({
           type="button"
           data-testid="column-type"
           aria-label="Cambiar tipo de dato"
-          title="Tab para cambiar el tipo"
+          title="Tab cambia el tipo · Arrastra a otra tabla para copiar"
           className="nodrag nopan shrink-0 font-mono text-[10px] text-muted-foreground hover:text-foreground"
           onClick={(event) => {
             event.preventDefault();

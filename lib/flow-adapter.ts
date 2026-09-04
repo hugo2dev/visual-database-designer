@@ -10,9 +10,14 @@ import type {
   DatabaseRelationship,
   DatabaseTable,
   RelationshipKind,
+  TableGroup,
 } from "@/domain/types";
+import { columnAnchorY, pickBestAutoRoute, tableBox } from "@/lib/auto-route";
+import { crossingsOver } from "@/lib/edge-jumps";
+import { routeProjectRelationships } from "@/lib/relationship-routes";
 
 export const TABLE_NODE_TYPE = "table";
+export const GROUP_NODE_TYPE = "table-group";
 export const RELATIONSHIP_EDGE_TYPE = "relationship";
 export const TABLE_SOURCE_HANDLE = "table-source";
 export const TABLE_SOURCE_LEFT_HANDLE = "table-source-left";
@@ -35,6 +40,7 @@ export interface TableNodeData extends Record<string, unknown> {
   tableId: string;
   name: string;
   description?: string;
+  color?: string;
   columns: TableNodeColumnData[];
 }
 
@@ -142,10 +148,12 @@ export function tableToFlowNode(
     position: { x: table.position.x, y: table.position.y },
     selected: table.id === selectedTableId,
     dragHandle: ".table-node-drag-handle",
+    zIndex: 3,
     data: {
       tableId: table.id,
       name: table.name,
       ...(table.description ? { description: table.description } : {}),
+      ...(table.color ? { color: table.color } : {}),
       columns: table.columns.map((column) => ({
         id: column.id,
         name: column.name,
@@ -165,9 +173,52 @@ export function tablesToFlowNodes(
   return tables.map((table) => tableToFlowNode(table, selectedTableId));
 }
 
+export function groupToFlowNode(
+  group: TableGroup,
+  selectedGroupId: string | null,
+): Node<{ name: string; color?: string }, typeof GROUP_NODE_TYPE> {
+  return {
+    id: group.id,
+    type: GROUP_NODE_TYPE,
+    position: { x: group.position.x, y: group.position.y },
+    selected: group.id === selectedGroupId,
+    dragHandle: ".group-node-drag-handle",
+    className: "table-group-node",
+    style: {
+      width: group.width,
+      height: group.height,
+      overflow: "visible",
+      background: "transparent",
+      padding: 0,
+    },
+    width: group.width,
+    height: group.height,
+    zIndex: 0,
+    connectable: false,
+    data: {
+      name: group.name,
+      ...(group.color ? { color: group.color } : {}),
+    },
+  };
+}
+
+export function projectToFlowNodes(
+  project: DatabaseProject,
+  selectedTableId: string | null,
+  selectedGroupId: string | null,
+): Node[] {
+  const groups = project.groups ?? [];
+  return [
+    ...groups.map((group) => groupToFlowNode(group, selectedGroupId)),
+    ...project.tables.map((table) => tableToFlowNode(table, selectedTableId)),
+  ];
+}
+
 export function relationshipToFlowEdge(
   relationship: DatabaseRelationship,
   selectedRelationshipId: string | null,
+  tables: readonly DatabaseTable[] = [],
+  paintZIndex = 2,
 ): RelationshipFlowEdge | null {
   const sourceColumnId = relationship.sourceColumnIds[0];
   const targetColumnId = relationship.targetColumnIds[0];
@@ -175,20 +226,31 @@ export function relationshipToFlowEdge(
     return null;
   }
 
+  const sourceTable = tables.find((table) => table.id === relationship.sourceTableId);
+  const targetTable = tables.find((table) => table.id === relationship.targetTableId);
+  const sides =
+    sourceTable && targetTable
+      ? pickBestAutoRoute({
+          sourceBox: tableBox(sourceTable),
+          targetBox: tableBox(targetTable),
+          sourceY: columnAnchorY(sourceTable, sourceColumnId),
+          targetY: columnAnchorY(targetTable, targetColumnId),
+          obstacles: tables.map(tableBox),
+        })
+      : {
+          sourceSide: relationship.sourceSide ?? "right",
+          targetSide: relationship.targetSide ?? "left",
+        };
+
   return {
     id: relationship.id,
     type: RELATIONSHIP_EDGE_TYPE,
     source: relationship.sourceTableId,
     target: relationship.targetTableId,
-    sourceHandle: columnSourceHandleId(
-      sourceColumnId,
-      relationship.sourceSide ?? "right",
-    ),
-    targetHandle: columnTargetHandleId(
-      targetColumnId,
-      relationship.targetSide ?? "left",
-    ),
+    sourceHandle: columnSourceHandleId(sourceColumnId, sides.sourceSide),
+    targetHandle: columnTargetHandleId(targetColumnId, sides.targetSide),
     selected: relationship.id === selectedRelationshipId,
+    zIndex: relationship.id === selectedRelationshipId ? 1001 : paintZIndex,
     markerEnd: {
       type: MarkerType.ArrowClosed,
       width: 16,
@@ -196,9 +258,9 @@ export function relationshipToFlowEdge(
     },
     data: {
       kind: relationship.kind,
-      waypoints: relationship.waypoints ? [...relationship.waypoints] : [],
-      sourceSide: relationship.sourceSide ?? "right",
-      targetSide: relationship.targetSide ?? "left",
+      waypoints: [],
+      sourceSide: sides.sourceSide,
+      targetSide: sides.targetSide,
     },
   };
 }
@@ -207,8 +269,19 @@ export function projectToFlowEdges(
   project: DatabaseProject,
   selectedRelationshipId: string | null,
 ): RelationshipFlowEdge[] {
+  const routes = routeProjectRelationships(project);
   return project.relationships.flatMap((relationship) => {
-    const edge = relationshipToFlowEdge(relationship, selectedRelationshipId);
+    const hops = crossingsOver(
+      relationship.id,
+      routes,
+      selectedRelationshipId,
+    );
+    const edge = relationshipToFlowEdge(
+      relationship,
+      selectedRelationshipId,
+      project.tables,
+      hops.length > 0 ? 12 : 2,
+    );
     return edge ? [edge] : [];
   });
 }
@@ -229,13 +302,27 @@ export function connectionToAddRelationship(connection: {
     return null;
   }
 
-  if (
-    connection.source === connection.target &&
-    sourceEnd.type === "column" &&
-    targetEnd.type === "column" &&
-    sourceEnd.columnId === targetEnd.columnId
-  ) {
-    return null;
+  if (connection.source === connection.target) {
+    if (sourceEnd.type !== "column" || targetEnd.type !== "column") {
+      return null;
+    }
+    if (sourceEnd.columnId === targetEnd.columnId) {
+      return null;
+    }
+  }
+
+  if (sourceEnd.type === "table") {
+    return {
+      sourceTableId: connection.target,
+      targetTableId: connection.source,
+      ...(targetEnd.type === "column"
+        ? { sourceColumnIds: [targetEnd.columnId] }
+        : {}),
+      createForeignKey: true,
+      kind: "ONE_TO_MANY",
+      sourceSide: targetEnd.side,
+      targetSide: sourceEnd.side,
+    };
   }
 
   return {

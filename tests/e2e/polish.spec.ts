@@ -6,6 +6,38 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("abre el tutorial desde la barra", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tutorial" }).click();
+  await expect(page.getByTestId("tutorial-dialog")).toBeVisible();
+  await expect(page.getByTestId("tutorial-step-title")).toHaveText(
+    "El lienzo es tu mapa",
+  );
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(page.getByTestId("tutorial-step-title")).toHaveText(
+    "Primero, suelta una tabla",
+  );
+  await page.getByRole("button", { name: "Atrás" }).click();
+  await expect(page.getByTestId("tutorial-step-title")).toHaveText(
+    "El lienzo es tu mapa",
+  );
+});
+
+test("cambia el tema visual", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tema visual" }).click();
+  await page.getByRole("menuitem", { name: /Océano/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "ocean");
+});
+
+test("pide una tabla antes de exportar la imagen", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("editor-canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Exportar imagen" }).click();
+  await page.getByRole("menuitem", { name: "PNG para documentos" }).click();
+  await expect(page.getByText("Agrega al menos una tabla")).toBeVisible();
+});
+
 test("deshace la última tabla con Ctrl+Z", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Agregar tabla" }).click();

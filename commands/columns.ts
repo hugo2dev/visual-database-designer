@@ -4,6 +4,7 @@ import { replaceTable, requireColumn, requireTable } from "@/commands/helpers";
 import { nextUniqueName } from "@/commands/naming";
 import type {
   AddColumnPayload,
+  AddColumnsPayload,
   DeleteColumnPayload,
   ReorderColumnsPayload,
   UpdateColumnPayload,
@@ -117,6 +118,21 @@ export function addColumn(
       columns: [...table.columns, column],
     }),
   );
+}
+
+export function addColumns(
+  project: DatabaseProject,
+  payload: AddColumnsPayload,
+): DatabaseProject {
+  if (payload.columns.length === 0) {
+    return project;
+  }
+
+  let next = project;
+  for (const column of payload.columns) {
+    next = addColumn(next, { tableId: payload.tableId, column });
+  }
+  return next;
 }
 
 export function updateColumn(

@@ -48,6 +48,30 @@ describe("table commands", () => {
     });
   });
 
+  it("updates the table color", () => {
+    const withUsers = applyCommand(createEmptyProject(), {
+      type: "AddTable",
+      payload: { name: "users" },
+    });
+    const table = withUsers.tables[0];
+    expect(table).toBeDefined();
+    if (!table) {
+      return;
+    }
+
+    const colored = applyCommand(withUsers, {
+      type: "UpdateTable",
+      payload: { tableId: table.id, patch: { color: "#0284C7" } },
+    });
+    expect(colored.tables[0]?.color).toBe("#0284c7");
+
+    const cleared = applyCommand(colored, {
+      type: "UpdateTable",
+      payload: { tableId: table.id, patch: { color: "" } },
+    });
+    expect(cleared.tables[0]?.color).toBeUndefined();
+  });
+
   it("deletes a table and its relationships", () => {
     let project = applyCommand(createEmptyProject(), {
       type: "AddTable",

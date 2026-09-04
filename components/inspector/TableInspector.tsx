@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { X } from "lucide-react";
@@ -9,6 +9,8 @@ import { CommandError } from "@/commands/errors";
 import { ColumnEditor } from "@/components/inspector/ColumnEditor";
 import { ColumnList } from "@/components/inspector/ColumnList";
 import { FormField } from "@/components/inspector/FormField";
+import { TableColorPicker } from "@/components/inspector/TableColorPicker";
+import { GroupInspector } from "@/components/inspector/GroupInspector";
 import { RelationshipInspector } from "@/components/inspector/RelationshipInspector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,19 +28,24 @@ function TableFields({ table }: { table: DatabaseTable }) {
   const dispatch = useEditorStore((state) => state.dispatch);
   const form = useForm<TableInspectorInput>({
     resolver: zodResolver(tableInspectorSchema),
-    values: {
+    defaultValues: {
       name: table.name,
       description: table.description ?? "",
     },
     mode: "onBlur",
   });
+  const tableRef = useRef(table);
+  const formRef = useRef(form);
+  tableRef.current = table;
+  formRef.current = form;
 
   function save(values: TableInspectorInput) {
+    const current = tableRef.current;
     const description = values.description.trim();
     const nextDescription = description.length > 0 ? description : undefined;
     if (
-      values.name === table.name &&
-      nextDescription === table.description
+      values.name === current.name &&
+      nextDescription === current.description
     ) {
       return;
     }
@@ -47,13 +54,14 @@ function TableFields({ table }: { table: DatabaseTable }) {
       dispatch({
         type: "UpdateTable",
         payload: {
-          tableId: table.id,
+          tableId: current.id,
           patch: {
             name: values.name,
             description: nextDescription ?? "",
           },
         },
       });
+      form.reset(values);
     } catch (error) {
       if (error instanceof CommandError) {
         form.setError("name", { type: "manual", message: error.message });
@@ -62,6 +70,33 @@ function TableFields({ table }: { table: DatabaseTable }) {
       throw error;
     }
   }
+
+  useEffect(() => {
+    if (form.formState.isDirty) {
+      return;
+    }
+    form.reset({
+      name: table.name,
+      description: table.description ?? "",
+    });
+  }, [form, table.description, table.name]);
+
+  useEffect(() => {
+    return () => {
+      const parsed = tableInspectorSchema.safeParse(formRef.current.getValues());
+      if (!parsed.success) {
+        return;
+      }
+      try {
+        save(parsed.data);
+      } catch (error) {
+        if (error instanceof CommandError) {
+          return;
+        }
+        console.error(error);
+      }
+    };
+  }, [table.id]);
 
   return (
     <form
@@ -74,9 +109,10 @@ function TableFields({ table }: { table: DatabaseTable }) {
         htmlFor="table-name"
         error={form.formState.errors.name?.message}
       >
-        <Input id="table-name" {...form.register("name")} />
-      </FormField>
-      <FormField
+          <Input id="table-name" {...form.register("name")} />
+        </FormField>
+        <TableColorPicker tableId={table.id} value={table.color} />
+        <FormField
         label="Descripción"
         htmlFor="table-description"
         error={form.formState.errors.description?.message}
@@ -98,6 +134,7 @@ export function TableInspector() {
   const selectedRelationshipId = useEditorStore(
     (state) => state.selectedRelationshipId,
   );
+  const selectedGroupId = useEditorStore((state) => state.selectedGroupId);
   const table = useEditorStore((state) =>
     state.project.tables.find((item) => item.id === state.selectedTableId),
   );
@@ -106,10 +143,14 @@ export function TableInspector() {
       (item) => item.id === state.selectedRelationshipId,
     ),
   );
+  const group = useEditorStore((state) =>
+    state.project.groups.find((item) => item.id === state.selectedGroupId),
+  );
   const dispatch = useEditorStore((state) => state.dispatch);
   const addColumnToTable = useEditorStore((state) => state.addColumn);
   const selectTable = useEditorStore((state) => state.selectTable);
   const selectColumn = useEditorStore((state) => state.selectColumn);
+  const selectGroup = useEditorStore((state) => state.selectGroup);
 
   useEffect(() => {
     if (!table || relationship) {
@@ -172,19 +213,22 @@ export function TableInspector() {
   return (
     <aside
       data-testid="table-inspector"
-      className={`flex h-full w-80 shrink-0 flex-col border-l bg-background max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-lg ${
-        table || relationship ? "" : "max-md:hidden"
+      className={`flex h-full w-80 shrink-0 flex-col border-l bg-sidebar text-sidebar-foreground max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-lg ${
+        table || relationship || group ? "" : "max-md:hidden"
       }`}
     >
       <div className="flex h-10 items-center justify-between border-b px-3">
         <h2 className="text-sm font-medium">Propiedades</h2>
-        {selectedTableId || selectedRelationshipId ? (
+        {selectedTableId || selectedRelationshipId || selectedGroupId ? (
           <Button
             type="button"
             size="icon-xs"
             variant="ghost"
             aria-label="Cerrar inspector"
-            onClick={() => selectTable(null)}
+            onClick={() => {
+              selectTable(null);
+              selectGroup(null);
+            }}
           >
             <X />
           </Button>
@@ -199,7 +243,7 @@ export function TableInspector() {
       ) : table ? (
         <ScrollArea className="min-h-0 flex-1">
           <div className="grid gap-4 p-3">
-            <TableFields table={table} />
+            <TableFields key={table.id} table={table} />
             <Separator />
             <ColumnList
               columns={table.columns}
@@ -212,14 +256,25 @@ export function TableInspector() {
             {selectedColumn ? (
               <>
                 <Separator />
-                <ColumnEditor tableId={table.id} column={selectedColumn} />
+                <ColumnEditor
+                  key={`${table.id}:${selectedColumn.id}`}
+                  tableId={table.id}
+                  column={selectedColumn}
+                />
               </>
             ) : null}
           </div>
         </ScrollArea>
+      ) : group ? (
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="grid gap-4 p-3">
+            <GroupInspector key={group.id} group={group} />
+          </div>
+        </ScrollArea>
       ) : (
         <p className="px-3 py-6 text-sm text-muted-foreground">
-          Selecciona una tabla o una relación para editar sus propiedades.
+          Selecciona una tabla, un contenedor o una relación para editar sus
+          propiedades.
         </p>
       )}
     </aside>

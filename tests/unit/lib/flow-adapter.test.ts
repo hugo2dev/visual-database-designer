@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import { applyCommand } from "@/commands";
 import { createEmptyProject } from "@/domain";
 import {
+  GROUP_NODE_TYPE,
   RELATIONSHIP_EDGE_TYPE,
   TABLE_NODE_TYPE,
   TABLE_SOURCE_HANDLE,
+  TABLE_SOURCE_LEFT_HANDLE,
   TABLE_TARGET_HANDLE,
   columnSourceHandleId,
   columnTargetHandleId,
@@ -13,6 +15,7 @@ import {
   hasEquivalentRelationship,
   parseColumnHandleId,
   projectToFlowEdges,
+  projectToFlowNodes,
   tablesToFlowNodes,
 } from "@/lib/flow-adapter";
 
@@ -97,7 +100,7 @@ describe("connectionToAddRelationship", () => {
     });
   });
 
-  it("marks table-to-table connections to create a foreign key", () => {
+  it("creates the foreign key on the table whose header was dragged", () => {
     const payload = connectionToAddRelationship({
       source: "table-a",
       target: "table-b",
@@ -106,8 +109,26 @@ describe("connectionToAddRelationship", () => {
     });
 
     expect(payload).toEqual({
-      sourceTableId: "table-a",
-      targetTableId: "table-b",
+      sourceTableId: "table-b",
+      targetTableId: "table-a",
+      createForeignKey: true,
+      kind: "ONE_TO_MANY",
+      sourceSide: "left",
+      targetSide: "right",
+    });
+  });
+
+  it("creates the foreign key when dragging from the left header onto the right header", () => {
+    const payload = connectionToAddRelationship({
+      source: "table-a",
+      target: "table-b",
+      sourceHandle: TABLE_SOURCE_LEFT_HANDLE,
+      targetHandle: TABLE_SOURCE_HANDLE,
+    });
+
+    expect(payload).toEqual({
+      sourceTableId: "table-b",
+      targetTableId: "table-a",
       createForeignKey: true,
       kind: "ONE_TO_MANY",
       sourceSide: "right",
@@ -125,6 +146,25 @@ describe("connectionToAddRelationship", () => {
 
     expect(payload?.sourceSide).toBe("left");
     expect(payload?.targetSide).toBe("right");
+  });
+
+  it("uses the dropped column as the referenced key when dragging a header onto it", () => {
+    const payload = connectionToAddRelationship({
+      source: "table-a",
+      target: "table-b",
+      sourceHandle: TABLE_SOURCE_HANDLE,
+      targetHandle: columnTargetHandleId("col-b"),
+    });
+
+    expect(payload).toEqual({
+      sourceTableId: "table-b",
+      targetTableId: "table-a",
+      sourceColumnIds: ["col-b"],
+      createForeignKey: true,
+      kind: "ONE_TO_MANY",
+      sourceSide: "left",
+      targetSide: "right",
+    });
   });
 
   it("rejects a connection on the same column", () => {
@@ -191,5 +231,43 @@ describe("projectToFlowEdges", () => {
         targetColumnIds: [orderId],
       }),
     ).toBe(true);
+  });
+});
+
+describe("projectToFlowNodes", () => {
+  it("keeps tables in canvas coordinates next to their group", () => {
+    let project = applyCommand(createEmptyProject(), {
+      type: "AddTable",
+      payload: { name: "users", position: { x: 120, y: 80 } },
+    });
+    project = applyCommand(project, {
+      type: "AddGroup",
+      payload: { name: "marketing", position: { x: 40, y: 20 } },
+    });
+    const table = project.tables[0];
+    const group = project.groups[0];
+    expect(table && group).toBeTruthy();
+    if (!table || !group) {
+      return;
+    }
+
+    project = applyCommand(project, {
+      type: "AssignTableToGroup",
+      payload: { tableId: table.id, groupId: group.id },
+    });
+    const fitted = project.groups[0];
+    const member = project.tables[0];
+    expect(fitted && member).toBeTruthy();
+    if (!fitted || !member) {
+      return;
+    }
+
+    const nodes = projectToFlowNodes(project, member.id, fitted.id);
+    const groupNode = nodes.find((node) => node.id === fitted.id);
+    const tableNode = nodes.find((node) => node.id === member.id);
+
+    expect(groupNode?.type).toBe(GROUP_NODE_TYPE);
+    expect(tableNode?.parentId).toBeUndefined();
+    expect(tableNode?.position).toEqual(member.position);
   });
 });

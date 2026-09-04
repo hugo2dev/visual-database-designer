@@ -3,7 +3,7 @@ export {
   databaseColumnSchema,
   identifierNameSchema,
 } from "@/validators/column.schema";
-export { getProjectIntegrityIssues } from "@/validators/integrity";
+export { tableGroupSchema } from "@/validators/group.schema";
 export { VALIDATION_MESSAGES } from "@/validators/messages";
 export type { ValidationIssue } from "@/validators/messages";
 export {

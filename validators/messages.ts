@@ -17,6 +17,7 @@ export const VALIDATION_MESSAGES = {
   missingConstraintColumn: "La restricción apunta a una columna inexistente.",
   missingConstraintRelationship:
     "La restricción apunta a una relación inexistente.",
+  missingGroupTable: "El contenedor apunta a una tabla inexistente.",
 } as const;
 
 export interface ValidationIssue {

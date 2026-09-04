@@ -1,10 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Plus, Trash2 } from "lucide-react";
 
+import {
+  copySelectedColumns,
+  pasteCopiedColumns,
+} from "@/components/editor/use-editor-actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DatabaseColumn } from "@/domain/types";
+import { useEditorStore } from "@/state/project-store";
 
 interface ColumnListProps {
   columns: DatabaseColumn[];
@@ -23,14 +28,40 @@ export function ColumnList({
   onDelete,
   onMove,
 }: ColumnListProps) {
+  const canPaste = useEditorStore((state) => state.columnClipboardCount > 0);
+
   return (
     <div className="grid gap-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-1">
         <h3 className="text-xs font-medium text-muted-foreground">Columnas</h3>
-        <Button type="button" size="xs" variant="outline" onClick={onAdd}>
-          <Plus />
-          Agregar
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label="Copiar columna"
+            title="Copiar columna (Ctrl+C)"
+            disabled={!selectedColumnId}
+            onClick={() => copySelectedColumns()}
+          >
+            <Copy />
+          </Button>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label="Pegar columnas"
+            title="Pegar columnas (Ctrl+V)"
+            disabled={!canPaste}
+            onClick={() => pasteCopiedColumns()}
+          >
+            <ClipboardPaste />
+          </Button>
+          <Button type="button" size="xs" variant="outline" onClick={onAdd}>
+            <Plus />
+            Agregar
+          </Button>
+        </div>
       </div>
       <ul className="grid gap-1">
         {columns.map((column, index) => {

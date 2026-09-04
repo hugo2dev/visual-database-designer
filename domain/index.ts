@@ -6,6 +6,13 @@ export {
   isNeutralDataType,
 } from "@/domain/catalog/data-types";
 export type { DataTypeKind, DataTypeMeta, NeutralDataType } from "@/domain/catalog/data-types";
+export {
+  TABLE_COLOR_SWATCHES,
+  contrastTextColor,
+  isTableColor,
+  normalizeTableColor,
+} from "@/domain/catalog/table-colors";
+export type { TableColorValue } from "@/domain/catalog/table-colors";
 export { createId } from "@/domain/ids";
 export {
   DEFAULT_PROJECT_NAME,
@@ -15,6 +22,7 @@ export {
   createIndex,
   createRelationship,
   createTable,
+  createTableGroup,
 } from "@/domain/factories";
 export { PROJECT_DOCUMENT_VERSION } from "@/domain/types";
 export type {
@@ -30,4 +38,5 @@ export type {
   IndexMethod,
   ReferentialAction,
   RelationshipKind,
+  TableGroup,
 } from "@/domain/types";

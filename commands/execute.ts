@@ -1,10 +1,25 @@
-import { addColumn, deleteColumn, reorderColumns, updateColumn } from "@/commands/columns";
+import {
+  addColumn,
+  addColumns,
+  deleteColumn,
+  reorderColumns,
+  updateColumn,
+} from "@/commands/columns";
 import { renameProject, replaceProject } from "@/commands/project";
+import {
+  addGroup,
+  assignTableToGroup,
+  assignTablesToGroup,
+  deleteGroup,
+  moveGroup,
+  updateGroup,
+} from "@/commands/groups";
 import {
   addRelationship,
   deleteRelationship,
   updateRelationship,
 } from "@/commands/relationships";
+import { importSchema } from "@/commands/schema";
 import {
   addTable,
   deleteTable,
@@ -32,6 +47,8 @@ export function applyCommand(
       return moveTable(project, command.payload);
     case "AddColumn":
       return addColumn(project, command.payload);
+    case "AddColumns":
+      return addColumns(project, command.payload);
     case "UpdateColumn":
       return updateColumn(project, command.payload);
     case "DeleteColumn":
@@ -44,6 +61,20 @@ export function applyCommand(
       return updateRelationship(project, command.payload);
     case "DeleteRelationship":
       return deleteRelationship(project, command.payload);
+    case "AddGroup":
+      return addGroup(project, command.payload);
+    case "UpdateGroup":
+      return updateGroup(project, command.payload);
+    case "DeleteGroup":
+      return deleteGroup(project, command.payload);
+    case "MoveGroup":
+      return moveGroup(project, command.payload);
+    case "AssignTableToGroup":
+      return assignTableToGroup(project, command.payload);
+    case "AssignTablesToGroup":
+      return assignTablesToGroup(project, command.payload);
+    case "ImportSchema":
+      return importSchema(project, command.payload);
     case "RenameProject":
       return renameProject(project, command.payload);
     case "ReplaceProject":

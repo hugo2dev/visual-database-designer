@@ -1,3 +1,4 @@
+import { normalizeTableColor } from "@/domain/catalog/table-colors";
 import { createId } from "@/domain/ids";
 import { PROJECT_DOCUMENT_VERSION } from "@/domain/types";
 import type {
@@ -7,6 +8,7 @@ import type {
   DatabaseProject,
   DatabaseRelationship,
   DatabaseTable,
+  TableGroup,
 } from "@/domain/types";
 
 export const DEFAULT_PROJECT_NAME = "Proyecto sin título";
@@ -81,6 +83,8 @@ export function createColumn(overrides: ColumnOverrides = {}): DatabaseColumn {
 }
 
 export function createTable(overrides: TableOverrides = {}): DatabaseTable {
+  const color = normalizeTableColor(overrides.color ?? "");
+
   return {
     id: overrides.id ?? createId(),
     name: (overrides.name ?? "tabla").trim(),
@@ -98,7 +102,7 @@ export function createTable(overrides: TableOverrides = {}): DatabaseTable {
     ],
     indexes: overrides.indexes ?? [],
     constraints: overrides.constraints ?? [],
-    ...(trimOptional(overrides.color) ? { color: trimOptional(overrides.color) } : {}),
+    ...(color ? { color } : {}),
   };
 }
 
@@ -155,6 +159,21 @@ export function createConstraint(
   };
 }
 
+type GroupOverrides = Partial<Omit<TableGroup, "id">> & { id?: string };
+
+export function createTableGroup(overrides: GroupOverrides = {}): TableGroup {
+  const color = normalizeTableColor(overrides.color ?? "#93C5FD");
+  return {
+    id: overrides.id ?? createId(),
+    name: (overrides.name ?? "unidad").trim(),
+    position: overrides.position ?? { x: 40, y: 40 },
+    width: overrides.width ?? 832,
+    height: overrides.height ?? 420,
+    tableIds: [...(overrides.tableIds ?? [])],
+    ...(color ? { color } : {}),
+  };
+}
+
 export function createEmptyProject(
   name: string = DEFAULT_PROJECT_NAME,
 ): DatabaseProject {
@@ -167,6 +186,7 @@ export function createEmptyProject(
     version: PROJECT_DOCUMENT_VERSION,
     tables: [],
     relationships: [],
+    groups: [],
     createdAt: timestamp,
     updatedAt: timestamp,
   };

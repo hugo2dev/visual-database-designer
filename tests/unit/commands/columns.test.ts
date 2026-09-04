@@ -111,4 +111,49 @@ describe("column commands", () => {
       "id",
     ]);
   });
+
+  it("pastes several columns into another table with unique names", () => {
+    const users = projectWithUsers();
+    const usersTable = users.tables[0];
+    expect(usersTable).toBeDefined();
+    if (!usersTable) {
+      return;
+    }
+
+    const usersWithEmail = applyCommand(users, {
+      type: "AddColumn",
+      payload: {
+        tableId: usersTable.id,
+        column: { name: "email", dataType: "VARCHAR" },
+      },
+    });
+    const source = usersWithEmail.tables[0];
+    const orders = applyCommand(usersWithEmail, {
+      type: "AddTable",
+      payload: { name: "orders" },
+    });
+    const ordersTable = orders.tables[1];
+    expect(source).toBeDefined();
+    expect(ordersTable).toBeDefined();
+    if (!source || !ordersTable) {
+      return;
+    }
+
+    const pasted = applyCommand(orders, {
+      type: "AddColumns",
+      payload: {
+        tableId: ordersTable.id,
+        columns: source.columns.map((column) => ({
+          name: column.name,
+          dataType: column.dataType,
+        })),
+      },
+    });
+
+    expect(pasted.tables[1]?.columns.map((column) => column.name)).toEqual([
+      "id",
+      "id_2",
+      "email",
+    ]);
+  });
 });

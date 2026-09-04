@@ -8,6 +8,7 @@ import type {
   TableIdPayload,
   UpdateTablePayload,
 } from "@/commands/types";
+import { normalizeTableColor } from "@/domain/catalog/table-colors";
 import { createId } from "@/domain/ids";
 import { createColumn, createConstraint, createIndex, createTable } from "@/domain/factories";
 import type { DatabaseProject, DatabaseTable } from "@/domain/types";
@@ -63,10 +64,7 @@ export function updateTable(
       : {}),
     ...(payload.patch.color !== undefined
       ? {
-          color:
-            payload.patch.color.trim().length > 0
-              ? payload.patch.color.trim()
-              : undefined,
+          color: normalizeTableColor(payload.patch.color),
         }
       : {}),
   };
@@ -108,6 +106,10 @@ export function deleteTable(
         ),
       })),
     relationships,
+    groups: (project.groups ?? []).map((group) => ({
+      ...group,
+      tableIds: group.tableIds.filter((tableId) => tableId !== payload.tableId),
+    })),
   });
 }
 

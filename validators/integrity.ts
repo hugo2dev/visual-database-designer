@@ -123,5 +123,14 @@ export function getProjectIntegrityIssues(
     }
   });
 
+  (project.groups ?? []).forEach((group, groupIndex) => {
+    if (group.tableIds.some((tableId) => !tables.has(tableId))) {
+      issues.push({
+        path: ["groups", groupIndex, "tableIds"],
+        message: VALIDATION_MESSAGES.missingGroupTable,
+      });
+    }
+  });
+
   return issues;
 }

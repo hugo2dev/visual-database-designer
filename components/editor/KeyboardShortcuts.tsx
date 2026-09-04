@@ -3,20 +3,61 @@
 import { useEffect } from "react";
 
 import {
+  copySelectedColumns,
+  cutSelectedColumn,
+  deleteSelected,
   duplicateSelected,
+  pasteCopiedColumns,
   redoEditor,
   undoEditor,
 } from "@/components/editor/use-editor-actions";
-import { isEditableKeyboardTarget, isModKey } from "@/lib/keyboard";
+import { getCopiedColumns } from "@/lib/column-clipboard";
+import {
+  isEditableKeyboardTarget,
+  isModKey,
+  shouldHandleColumnClipboard,
+} from "@/lib/keyboard";
 
 export function KeyboardShortcuts() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (isEditableKeyboardTarget(event.target) || !isModKey(event)) {
+      if (!isModKey(event)) {
+        if (
+          (event.key === "Delete" || event.key === "Backspace") &&
+          !isEditableKeyboardTarget(event.target)
+        ) {
+          event.preventDefault();
+          deleteSelected();
+        }
         return;
       }
 
       const key = event.key.toLowerCase();
+
+      if (shouldHandleColumnClipboard(event.target)) {
+        if (key === "c") {
+          event.preventDefault();
+          copySelectedColumns();
+          return;
+        }
+        if (key === "v") {
+          if (getCopiedColumns().length === 0) {
+            return;
+          }
+          event.preventDefault();
+          pasteCopiedColumns();
+          return;
+        }
+        if (key === "x") {
+          event.preventDefault();
+          cutSelectedColumn();
+          return;
+        }
+      }
+
+      if (isEditableKeyboardTarget(event.target)) {
+        return;
+      }
 
       if (key === "z" && event.shiftKey) {
         event.preventDefault();

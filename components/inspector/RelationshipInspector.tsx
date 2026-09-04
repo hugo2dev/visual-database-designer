@@ -110,7 +110,8 @@ export function RelationshipInspector({
         {sourceLabel} → {targetLabel} ({relationshipKindLabel(relationship.kind)})
       </p>
       <p className="text-xs text-muted-foreground">
-        Arrastra un tramo para añadir un codo, o un punto para moverlo. Si pasas la línea al otro lado, el conector cambia de lado. Doble clic en la etiqueta restaura el trazado.
+        Las líneas se acomodan solas al mover las tablas: eligen el lado más
+        corto, rodean otras tablas y se separan para no taparse.
       </p>
       <div className="grid gap-1">
         <p className="text-xs text-muted-foreground">Cardinalidad</p>

@@ -19,5 +19,8 @@ export function replaceProject(
   _project: DatabaseProject,
   payload: ReplaceProjectPayload,
 ): DatabaseProject {
-  return payload.project;
+  return {
+    ...payload.project,
+    groups: payload.project.groups ?? [],
+  };
 }

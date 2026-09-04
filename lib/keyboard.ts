@@ -14,3 +14,17 @@ export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 export function isModKey(event: KeyboardEvent): boolean {
   return event.ctrlKey || event.metaKey;
 }
+
+export function shouldHandleColumnClipboard(
+  target: EventTarget | null,
+): boolean {
+  if (!isEditableKeyboardTarget(target)) {
+    return true;
+  }
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return (
+    target.dataset.testid === "column-name-input" || target.id === "column-name"
+  );
+}

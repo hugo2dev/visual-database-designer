@@ -117,6 +117,111 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+html[data-theme="paper"] {
+  --background: oklch(0.97 0.02 90);
+  --foreground: oklch(0.28 0.03 55);
+  --card: oklch(0.99 0.01 90);
+  --card-foreground: oklch(0.28 0.03 55);
+  --popover: oklch(0.99 0.01 90);
+  --popover-foreground: oklch(0.28 0.03 55);
+  --primary: oklch(0.45 0.08 55);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --secondary: oklch(0.94 0.02 85);
+  --secondary-foreground: oklch(0.28 0.03 55);
+  --muted: oklch(0.94 0.02 85);
+  --muted-foreground: oklch(0.5 0.03 55);
+  --accent: oklch(0.93 0.03 80);
+  --accent-foreground: oklch(0.28 0.03 55);
+  --border: oklch(0.88 0.03 80);
+  --input: oklch(0.88 0.03 80);
+  --ring: oklch(0.55 0.08 55);
+  --sidebar: oklch(0.95 0.02 88);
+}
+
+html[data-theme="ocean"] {
+  --background: oklch(0.98 0.015 230);
+  --foreground: oklch(0.22 0.04 250);
+  --card: oklch(1 0.01 230);
+  --card-foreground: oklch(0.22 0.04 250);
+  --popover: oklch(1 0.01 230);
+  --popover-foreground: oklch(0.22 0.04 250);
+  --primary: oklch(0.52 0.12 240);
+  --primary-foreground: oklch(0.99 0.01 230);
+  --secondary: oklch(0.94 0.03 230);
+  --secondary-foreground: oklch(0.25 0.05 250);
+  --muted: oklch(0.94 0.025 230);
+  --muted-foreground: oklch(0.5 0.04 240);
+  --accent: oklch(0.92 0.04 220);
+  --accent-foreground: oklch(0.22 0.04 250);
+  --border: oklch(0.88 0.03 230);
+  --input: oklch(0.88 0.03 230);
+  --ring: oklch(0.52 0.12 240);
+  --sidebar: oklch(0.96 0.02 230);
+}
+
+html[data-theme="forest"] {
+  --background: oklch(0.98 0.015 145);
+  --foreground: oklch(0.24 0.04 150);
+  --card: oklch(1 0.01 145);
+  --card-foreground: oklch(0.24 0.04 150);
+  --popover: oklch(1 0.01 145);
+  --popover-foreground: oklch(0.24 0.04 150);
+  --primary: oklch(0.48 0.11 150);
+  --primary-foreground: oklch(0.99 0.01 145);
+  --secondary: oklch(0.94 0.03 145);
+  --secondary-foreground: oklch(0.24 0.04 150);
+  --muted: oklch(0.94 0.025 145);
+  --muted-foreground: oklch(0.48 0.04 150);
+  --accent: oklch(0.92 0.04 140);
+  --accent-foreground: oklch(0.24 0.04 150);
+  --border: oklch(0.88 0.03 145);
+  --input: oklch(0.88 0.03 145);
+  --ring: oklch(0.48 0.11 150);
+  --sidebar: oklch(0.96 0.02 145);
+}
+
+html[data-theme="sunset"] {
+  --background: oklch(0.98 0.02 70);
+  --foreground: oklch(0.26 0.05 40);
+  --card: oklch(1 0.01 70);
+  --card-foreground: oklch(0.26 0.05 40);
+  --popover: oklch(1 0.01 70);
+  --popover-foreground: oklch(0.26 0.05 40);
+  --primary: oklch(0.58 0.16 40);
+  --primary-foreground: oklch(0.99 0.01 70);
+  --secondary: oklch(0.95 0.03 70);
+  --secondary-foreground: oklch(0.3 0.06 40);
+  --muted: oklch(0.95 0.025 70);
+  --muted-foreground: oklch(0.5 0.05 45);
+  --accent: oklch(0.93 0.05 55);
+  --accent-foreground: oklch(0.26 0.05 40);
+  --border: oklch(0.9 0.04 65);
+  --input: oklch(0.9 0.04 65);
+  --ring: oklch(0.58 0.16 40);
+  --sidebar: oklch(0.96 0.025 70);
+}
+
+html[data-theme="slate"] {
+  --background: oklch(0.18 0.02 260);
+  --foreground: oklch(0.97 0.01 90);
+  --card: oklch(0.23 0.02 260);
+  --card-foreground: oklch(0.97 0.01 90);
+  --popover: oklch(0.23 0.02 260);
+  --popover-foreground: oklch(0.97 0.01 90);
+  --primary: oklch(0.78 0.04 90);
+  --primary-foreground: oklch(0.18 0.02 260);
+  --secondary: oklch(0.28 0.02 260);
+  --secondary-foreground: oklch(0.97 0.01 90);
+  --muted: oklch(0.28 0.02 260);
+  --muted-foreground: oklch(0.75 0.02 90);
+  --accent: oklch(0.3 0.03 260);
+  --accent-foreground: oklch(0.97 0.01 90);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.78 0.04 90);
+  --sidebar: oklch(0.2 0.02 260);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -131,4 +236,35 @@
 
 .react-flow {
   --xy-background-color: var(--background);
+}
+
+.react-flow__controls {
+  box-shadow: 0 8px 24px oklch(0.2 0.03 250 / 12%);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.react-flow__minimap {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px oklch(0.2 0.03 250 / 12%);
+}
+
+.react-flow__node-table {
+  z-index: 3 !important;
+  filter: drop-shadow(0 10px 18px oklch(0.3 0.04 250 / 10%));
+}
+
+.react-flow__node-table-group {
+  z-index: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.is-exporting .react-flow__controls,
+.is-exporting .react-flow__minimap,
+.is-exporting .react-flow__attribution {
+  display: none !important;
 }
